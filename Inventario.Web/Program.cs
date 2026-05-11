@@ -4,38 +4,42 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Agrega soporte para controladores y vistas MVC.
 builder.Services.AddControllersWithViews();
-builder.Services.AddDbContext
-    <AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services
-  .AddScoped
-  <GestorInventario>();
+// Configura Entity Framework Core para usar SQLite.
+// La cadena de conexión viene desde appsettings.json.
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+// Registra la clase de lógica de negocio para que el controlador pueda recibirla por inyección de dependencias.
+builder.Services.AddScoped<GestorInventario>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// Configura el manejo de errores cuando la aplicación no está en modo desarrollo.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
+// Redirige HTTP a HTTPS.
 app.UseHttpsRedirection();
+
+// Permite usar archivos estáticos como CSS, JS e imágenes.
+app.UseStaticFiles();
+
+// Activa el sistema de rutas.
 app.UseRouting();
 
+// Activa autorización.
 app.UseAuthorization();
 
-app.MapStaticAssets();
-
+// Define la ruta principal del sistema.
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
-
+// Inicia la aplicación.
 app.Run();
