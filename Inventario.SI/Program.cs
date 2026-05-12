@@ -7,13 +7,23 @@ var builder = WebApplication.CreateBuilder(args);
 // Agrega soporte para controladores de API.
 builder.Services.AddControllers();
 
+// Configura CORS para permitir que React consuma la API.
+// En desarrollo se permite cualquier origen para evitar problemas cuando los puertos son distintos
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("PermitirReact", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
+
 // Configura Entity Framework Core para usar SQLite.
-// La API usará la misma base inventario.db que usa Inventario.Web.
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Registra la lógica de negocio.
-// Esto permite que ProductsController reciba GestorInventario por inyección de dependencias.
 builder.Services.AddScoped<GestorInventario>();
 
 var app = builder.Build();
@@ -21,16 +31,16 @@ var app = builder.Build();
 // Redirige solicitudes HTTP a HTTPS.
 app.UseHttpsRedirection();
 
+// Activa CORS antes de mapear los controladores.
+app.UseCors("PermitirReact");
+
 // Activa autorización.
-// Aunque este proyecto no tenga login, se deja como configuración estándar.
 app.UseAuthorization();
 
 // Mapea los controladores de la API.
-// Sin esto, rutas como /api/products no funcionan.
 app.MapControllers();
 
-// Ruta simple para comprobar que la API está ejecutándose.
+// Ruta simple para comprobar que la API funciona.
 app.MapGet("/", () => "API de Inventario funcionando. Pruebe la ruta /api/products");
 
-// Inicia la aplicación.
 app.Run();
